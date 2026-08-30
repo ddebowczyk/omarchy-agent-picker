@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+exec omarchy-shell shell summon ddebowczyk.agent-picker "{}"

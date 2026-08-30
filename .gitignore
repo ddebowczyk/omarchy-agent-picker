@@ -1,0 +1,40 @@
+# OS metadata
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+Desktop.ini
+
+# Editors and local development tools
+.idea/
+.vscode/
+.direnv/
+*.swp
+*.swo
+*~
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+agents.local.json
+data/agents.local.json
+
+# Generated or transient output
+.cache/
+build/
+dist/
+out/
+coverage/
+tmp/
+temp/
+*.log
+*.pid
+
+# Downloaded/package archives; curated assets remain tracked
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+*.dmg

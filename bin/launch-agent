@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+if (($# < 1)); then
+  echo "Usage: launch-agent <command> [args...]" >&2
+  exit 2
+fi
+
+agent_command=$1
+shift
+
+# Keep the same trust-friendly start directory as Omarchy's own agent launcher.
+if [[ $PWD == "$HOME" && -d "$HOME/Work" ]]; then
+  cd "$HOME/Work"
+fi
+
+exec omarchy-launch-tui --app-id=org.omarchy.agent "$agent_command" "$@"

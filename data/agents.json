@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "agents": [
+    {
+      "id": "claude",
+      "label": "Claude Code",
+      "command": "claude",
+      "args": [],
+      "enabled": true,
+      "description": "Anthropic's coding agent"
+    },
+    {
+      "id": "codex",
+      "label": "Codex",
+      "command": "codex",
+      "args": [],
+      "enabled": true,
+      "description": "OpenAI's coding agent"
+    },
+    {
+      "id": "opencode",
+      "label": "OpenCode",
+      "command": "opencode",
+      "args": [],
+      "enabled": true,
+      "description": "OpenCode terminal agent"
+    },
+    {
+      "id": "pi-mono",
+      "label": "Pi Mono",
+      "command": "pi",
+      "args": [],
+      "enabled": true,
+      "description": "Pi terminal agent"
+    },
+    {
+      "id": "hermes",
+      "label": "Hermes Agent",
+      "command": "hermes",
+      "args": [],
+      "enabled": false,
+      "description": "Nous Research terminal agent"
+    },
+    {
+      "id": "ampcode",
+      "label": "Amp Code",
+      "command": "amp",
+      "args": [],
+      "enabled": false,
+      "description": "Amp terminal agent"
+    }
+  ]
+}

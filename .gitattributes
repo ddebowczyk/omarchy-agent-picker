@@ -1,0 +1,28 @@
+# Keep text files consistent across macOS, Linux, and Omarchy.
+* text=auto eol=lf
+
+# Project source and documentation
+*.bash text eol=lf
+*.json text eol=lf
+*.jsonc text eol=lf
+*.lua text eol=lf
+*.md text eol=lf
+*.qml text eol=lf
+*.sh text eol=lf
+*.txt text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+
+# Raster and archive assets are binary; do not attempt text diffs or EOL fixes.
+*.gif binary
+*.ico binary
+*.jpeg binary
+*.jpg binary
+*.png binary
+*.webp binary
+*.7z binary
+*.dmg binary
+*.gz binary
+*.tar binary
+*.tgz binary
+*.zip binary
