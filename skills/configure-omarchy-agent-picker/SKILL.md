@@ -75,3 +75,22 @@ omarchy plugin validate ~/.config/omarchy/plugins/ddebowczyk.agent-picker
 ```
 
 Do not change the Hyprland binding or QML just to add or remove an agent.
+
+## Change the activation shortcut
+
+The live shortcut is stored separately at
+`${XDG_CONFIG_HOME:-$HOME/.config}/omarchy-agent-picker/config.json`:
+
+```json
+{
+  "version": 1,
+  "shortcut": "SUPER + SHIFT + CTRL + A"
+}
+```
+
+Edit `shortcut`, then run `omarchy-agent-picker-configure` or the project
+installer. The utility maintains only the marked agent-picker block in the
+user Hyprland bindings file, preserves unrelated bindings, migrates the old
+unmarked block, and reloads Hyprland. Do not hand-edit the managed block for
+routine shortcut changes. Use `./install.sh --reset-settings` to restore the
+bundled shortcut value; this does not reset the agent list.

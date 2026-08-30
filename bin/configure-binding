@@ -1,0 +1,145 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+config_home="${XDG_CONFIG_HOME:-$HOME/.config}"
+settings_file="$config_home/omarchy-agent-picker/config.json"
+bindings_file="$config_home/hypr/bindings.lua"
+begin_marker="-- >>> omarchy-agent-picker managed binding >>>"
+end_marker="-- <<< omarchy-agent-picker managed binding <<<"
+
+die() {
+  echo "omarchy-agent-picker: $*" >&2
+  exit 1
+}
+
+command -v jq >/dev/null 2>&1 || die "jq is required to read $settings_file"
+[[ -f "$settings_file" ]] || die "settings file not found: $settings_file"
+
+shortcut="$(jq -er '.shortcut | strings | select(length > 0)' "$settings_file")" \
+  || die "config.json must contain a non-empty string named shortcut"
+
+# The shortcut is inserted into a Lua string. Reject characters that could
+# terminate that string or span multiple Lua source lines.
+if [[ "$shortcut" == *\"* || "$shortcut" == *\\* || "$shortcut" == *$'\n'* || "$shortcut" == *$'\r'* ]]; then
+  die "shortcut may not contain quotes, backslashes, or newlines"
+fi
+
+if [[ -L "$bindings_file" ]]; then
+  die "refusing to replace symlinked bindings file: $bindings_file"
+fi
+
+install -d "$(dirname -- "$bindings_file")"
+
+declare -a unbind_shortcuts=()
+add_unbind_shortcut() {
+  local candidate="$1"
+  local existing
+  [[ -n "$candidate" ]] || return 0
+  for existing in "${unbind_shortcuts[@]}"; do
+    [[ "$existing" == "$candidate" ]] && return 0
+  done
+  unbind_shortcuts+=("$candidate")
+}
+
+if [[ -f "$bindings_file" ]]; then
+  # Preserve the previous managed shortcut so a changed key does not leave
+  # the old binding active after Hyprland reloads.
+  while IFS= read -r old_shortcut; do
+    add_unbind_shortcut "$old_shortcut"
+  done < <(
+    awk -v begin="$begin_marker" -v end="$end_marker" '
+      $0 == begin { in_managed = 1; next }
+      $0 == end { in_managed = 0; next }
+      in_managed { print }
+    ' "$bindings_file" |
+      sed -nE 's/^[[:space:]]*o\.bind\("([^"]+)",[[:space:]]*"Choose (coding )?agent",[[:space:]]*"omarchy-agent-picker".*$/\1/p'
+  )
+
+  # Migrate the original two-line binding created before bindings became
+  # configurable. It is removed below and replaced by the managed block.
+  legacy_shortcut="$({
+    awk '
+      {
+        if ($0 ~ /^[[:space:]]*o\.bind\("[^"]+",[[:space:]]*"Choose (coding )?agent",[[:space:]]*"omarchy-agent-picker"[[:space:]]*\)[[:space:]]*$/ &&
+            previous ~ /^[[:space:]]*hl\.unbind\("[^"]+"\)[[:space:]]*$/) {
+          old = previous
+          sub(/^[[:space:]]*hl\.unbind\("/, "", old)
+          sub(/"[[:space:]]*\)[[:space:]]*$/, "", old)
+          print old
+          exit
+        }
+        previous = $0
+      }
+    ' "$bindings_file"
+  } || true)"
+  add_unbind_shortcut "$legacy_shortcut"
+fi
+
+add_unbind_shortcut "$shortcut"
+
+tmp_file="$(mktemp "${bindings_file}.tmp.XXXXXX")"
+cleanup() {
+  rm -f -- "$tmp_file"
+}
+trap cleanup EXIT
+
+if [[ -f "$bindings_file" ]]; then
+  awk -v begin="$begin_marker" -v end="$end_marker" '
+    $0 == begin {
+      if (pending != "") {
+        print pending
+        pending = ""
+      }
+      in_managed = 1
+      next
+    }
+    $0 == end {
+      in_managed = 0
+      next
+    }
+    in_managed { next }
+
+    # Drop the legacy plugin bind and its immediately preceding unbind.
+    # Keeping pending one line behind lets us remove the pair without
+    # rewriting any unrelated user bindings.
+    $0 ~ /^[[:space:]]*o\.bind\("[^"]+",[[:space:]]*"Choose (coding )?agent",[[:space:]]*"omarchy-agent-picker"[[:space:]]*\)[[:space:]]*$/ {
+      if (pending ~ /^[[:space:]]*hl\.unbind\("[^"]+"\)[[:space:]]*$/)
+        pending = ""
+      next
+    }
+
+    {
+      if (pending != "") print pending
+      pending = $0
+    }
+    END {
+      if (pending != "") print pending
+    }
+  ' "$bindings_file" > "$tmp_file"
+else
+  : > "$tmp_file"
+fi
+
+{
+  printf '\n%s\n' "$begin_marker"
+  for old_shortcut in "${unbind_shortcuts[@]}"; do
+    printf 'hl.unbind("%s")\n' "$old_shortcut"
+  done
+  printf 'o.bind("%s", "Choose agent", "omarchy-agent-picker")\n' "$shortcut"
+  printf '%s\n' "$end_marker"
+} >> "$tmp_file"
+
+if [[ -f "$bindings_file" ]]; then
+  chmod --reference="$bindings_file" "$tmp_file"
+else
+  chmod 0644 "$tmp_file"
+fi
+mv -- "$tmp_file" "$bindings_file"
+trap - EXIT
+
+if command -v hyprctl >/dev/null 2>&1 && hyprctl reload >/dev/null 2>&1; then
+  printf 'Configured agent-picker shortcut: %s (Hyprland reloaded)\n' "$shortcut"
+else
+  printf 'Configured agent-picker shortcut: %s (run hyprctl reload to apply)\n' "$shortcut"
+fi

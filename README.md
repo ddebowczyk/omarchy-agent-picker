@@ -11,7 +11,8 @@ The project follows Omarchy's third-party shell-plugin contract:
 - the plugin uses the namespaced ID `ddebowczyk.agent-picker`;
 - `AgentPicker.qml` is a `schemaVersion: 1` overlay entry point;
 - runtime installation lives at `~/.config/omarchy/plugins/ddebowczyk.agent-picker/`;
-- the Hyprland shortcut remains a user override in `~/.config/hypr/bindings.lua`.
+- the configurable Hyprland shortcut remains a user override in
+  `~/.config/hypr/bindings.lua`.
 
 The overlay runs inside `omarchy-shell`. It uses Omarchy's themed layer-shell
 components, keyboard focus handling, and `Quickshell.execDetached` to start the
@@ -53,15 +54,53 @@ omarchy plugin validate ~/.config/omarchy/plugins/ddebowczyk.agent-picker
 omarchy plugin list
 ```
 
-The existing binding in `~/.config/hypr/bindings.lua` is:
+By default, the installer maintains this marked block in
+`~/.config/hypr/bindings.lua`:
 
 ```lua
+-- >>> omarchy-agent-picker managed binding >>>
 hl.unbind("SUPER + SHIFT + CTRL + A")
 o.bind("SUPER + SHIFT + CTRL + A", "Choose agent", "omarchy-agent-picker")
+-- <<< omarchy-agent-picker managed binding <<<
 ```
 
-If the binding is missing on another machine, add those two lines to the user
-bindings file, then run `hyprctl reload` and `hyprctl configerrors`.
+## Configure the activation shortcut
+
+The live shortcut setting is:
+
+```text
+~/.config/omarchy-agent-picker/config.json
+```
+
+Edit its `shortcut` value, for example:
+
+```json
+{
+  "version": 1,
+  "shortcut": "SUPER + ALT + P"
+}
+```
+
+Apply the change with either command:
+
+```bash
+omarchy-agent-picker-configure
+./install.sh
+```
+
+`omarchy-agent-picker-configure` updates only the plugin-managed block,
+preserves other user bindings, migrates the original unmarked picker binding,
+and reloads Hyprland. Valid shortcut names may contain modifier combinations
+such as `SUPER + SHIFT + CTRL + A`, `SUPER + ALT + P`, or `PRINT`.
+
+To restore the bundled shortcut setting:
+
+```bash
+./install.sh --reset-settings
+```
+
+If the binding is missing on another machine, run `./install.sh`; it creates
+the user binding file when needed.
 
 ## Configure agents
 

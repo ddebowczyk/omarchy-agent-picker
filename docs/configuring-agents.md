@@ -10,6 +10,39 @@ The checked-in template is [`../data/agents.json`](../data/agents.json). The
 live file is the one the running picker uses. `./install.sh` does not overwrite
 an existing live file unless `--reset-config` is supplied.
 
+## Configure the activation shortcut
+
+The live shortcut setting is:
+
+```text
+${XDG_CONFIG_HOME:-$HOME/.config}/omarchy-agent-picker/config.json
+```
+
+Edit the `shortcut` value, then apply it:
+
+```json
+{
+  "version": 1,
+  "shortcut": "SUPER + ALT + P"
+}
+```
+
+```bash
+omarchy-agent-picker-configure
+```
+
+The utility updates only the marked agent-picker block in the user
+`~/.config/hypr/bindings.lua`, preserves unrelated bindings, migrates the
+original unmarked picker binding, and reloads Hyprland. The bundled default is
+`SUPER + SHIFT + CTRL + A`. The value may be any valid Hyprland shortcut string,
+such as `SUPER + ALT + P` or `PRINT`.
+
+To restore the bundled shortcut setting:
+
+```bash
+./install.sh --reset-settings
+```
+
 ## Add an agent
 
 1. Confirm the CLI is installed and on the launcher's `PATH`:
