@@ -54,6 +54,28 @@ omarchy plugin validate ~/.config/omarchy/plugins/ddebowczyk.agent-picker
 omarchy plugin list
 ```
 
+## Release a new version
+
+Omarchy requires the plugin manifest to contain `schemaVersion: 1` and a
+string `version`. The schema version identifies the manifest format; the
+release version follows `MAJOR.MINOR.PATCH` SemVer and belongs in
+`manifest.json`.
+
+From a clean working tree, preview or create a release with:
+
+```bash
+./bin/release minor --dry-run
+./bin/release minor
+./bin/release patch --push
+./bin/release 1.0.0 --push
+```
+
+The helper validates the plugin, updates only the manifest release version,
+creates a `Release vX.Y.Z` commit, and creates an annotated `vX.Y.Z` tag. It
+does not push anything unless `--push` is supplied. Omarchy itself updates
+git-managed plugins from the repository's branch, while the manifest version
+and git tag identify the release.
+
 By default, the installer maintains this marked block in
 `~/.config/hypr/bindings.lua`:
 

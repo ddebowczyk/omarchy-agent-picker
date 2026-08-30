@@ -1,0 +1,162 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+manifest="$repo_root/manifest.json"
+dry_run=false
+push_release=false
+requested_version=""
+
+die() {
+  echo "omarchy-agent-picker-release: $*" >&2
+  exit 1
+}
+
+usage() {
+  cat <<'USAGE'
+Usage: ./bin/release {major|minor|patch|X.Y.Z} [--dry-run] [--push]
+
+Prepare a SemVer release for the Omarchy Agent Picker.
+
+The command validates the plugin, updates manifest.json, creates a release
+commit, and creates an annotated vX.Y.Z git tag. The remote is not changed
+unless --push is supplied.
+
+Options:
+  --dry-run  Show the planned release without changing files or git history.
+  --push     Push the release commit and tag to origin after creating them.
+USAGE
+}
+
+command -v git >/dev/null 2>&1 || die "git is required"
+command -v jq >/dev/null 2>&1 || die "jq is required"
+[[ -f "$manifest" ]] || die "manifest.json not found at $manifest"
+
+while (($#)); do
+  case "$1" in
+    major|minor|patch|[0-9]*.[0-9]*.[0-9]*)
+      [[ -z "$requested_version" ]] || die "release version specified more than once"
+      requested_version="$1"
+      ;;
+    --dry-run) dry_run=true ;;
+    --push) push_release=true ;;
+    -h|--help) usage; exit 0 ;;
+    *) die "unknown option or release version: $1" ;;
+  esac
+  shift
+done
+
+[[ -n "$requested_version" ]] || { usage >&2; exit 2; }
+
+current_version=$(jq -er '.version | select(type == "string")' "$manifest") \
+  || die "manifest.json must contain a string version"
+semver_pattern='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+[[ "$current_version" =~ $semver_pattern ]] \
+  || die "current manifest version is not SemVer: $current_version"
+
+IFS=. read -r major minor patch <<<"$current_version"
+case "$requested_version" in
+  major)
+    next_version="$((major + 1)).0.0"
+    ;;
+  minor)
+    next_version="$major.$((minor + 1)).0"
+    ;;
+  patch)
+    next_version="$major.$minor.$((patch + 1))"
+    ;;
+  *)
+    next_version="$requested_version"
+    ;;
+esac
+
+[[ "$next_version" =~ $semver_pattern ]] \
+  || die "release version must be SemVer X.Y.Z without leading zeroes: $next_version"
+[[ "$next_version" != "$current_version" ]] \
+  || die "release version is already current: $current_version"
+
+tag="v$next_version"
+git -C "$repo_root" rev-parse --show-toplevel >/dev/null 2>&1 \
+  || die "not a git repository: $repo_root"
+
+if [[ -n "$(git -C "$repo_root" status --porcelain --untracked-files=all)" ]]; then
+  git -C "$repo_root" status --short >&2
+  die "working tree must be clean before releasing"
+fi
+
+if git -C "$repo_root" rev-parse --verify --quiet "refs/tags/$tag" >/dev/null; then
+  die "tag already exists: $tag"
+fi
+
+validate_plugin() {
+  if command -v omarchy >/dev/null 2>&1; then
+    omarchy plugin validate "$repo_root"
+  elif command -v omarchy-plugin-validate >/dev/null 2>&1; then
+    omarchy-plugin-validate "$repo_root"
+  else
+    die "Omarchy plugin validator not found (expected: omarchy plugin validate)"
+  fi
+}
+
+validate_plugin
+
+echo "Current version: $current_version"
+echo "Next version:    $next_version"
+echo "Release tag:     $tag"
+if [[ "$push_release" == true ]]; then
+  echo "Remote action:    push origin HEAD and $tag"
+else
+  echo "Remote action:    none (pass --push to publish)"
+fi
+
+if [[ "$dry_run" == true ]]; then
+  exit 0
+fi
+
+manifest_backup=$(mktemp)
+tmp_manifest=$(mktemp "${manifest}.tmp.XXXXXX")
+cleanup() {
+  rm -f -- "$manifest_backup" "$tmp_manifest"
+}
+trap cleanup EXIT
+cp -- "$manifest" "$manifest_backup"
+
+if ! awk -v old="$current_version" -v new="$next_version" '
+  BEGIN { changed = 0 }
+  /^[[:space:]]*"version"[[:space:]]*:/ {
+    if (changed) exit 20
+    if (index($0, "\"" old "\"") == 0) exit 21
+    sub("\"" old "\"", "\"" new "\"")
+    changed = 1
+  }
+  { print }
+  END {
+    if (changed != 1) exit 22
+  }
+' "$manifest" > "$tmp_manifest"; then
+  cp -- "$manifest_backup" "$manifest"
+  die "could not update the manifest version field"
+fi
+mv -- "$tmp_manifest" "$manifest"
+
+if ! jq empty "$manifest" >/dev/null; then
+  cp -- "$manifest_backup" "$manifest"
+  die "manifest.json became invalid after the version update"
+fi
+
+if ! validate_plugin; then
+  cp -- "$manifest_backup" "$manifest"
+  die "updated plugin failed Omarchy validation"
+fi
+
+git -C "$repo_root" add manifest.json
+git -C "$repo_root" commit -m "Release $tag"
+git -C "$repo_root" tag --annotate "$tag" --message "Release $tag"
+
+if [[ "$push_release" == true ]]; then
+  git -C "$repo_root" push origin HEAD
+  git -C "$repo_root" push origin "$tag"
+fi
+
+echo "Released $tag."
