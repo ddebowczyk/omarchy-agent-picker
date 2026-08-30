@@ -17,6 +17,10 @@ The overlay runs inside `omarchy-shell`. It uses Omarchy's themed layer-shell
 components, keyboard focus handling, and `Quickshell.execDetached` to start the
 selected command through `omarchy-launch-tui`.
 
+## Preview
+
+![Omarchy Agent Picker](assets/agent-picker-screenshot.png)
+
 ## Current setup
 
 The current machine has:
@@ -28,10 +32,6 @@ The current machine has:
 
 The picker does not change the persistent Omarchy default agent. It launches
 the selected CLI with its normal interactive behavior.
-
-## Preview
-
-![Omarchy Agent Picker](assets/agent-picker-screenshot.png)
 
 ## Install or update
 
