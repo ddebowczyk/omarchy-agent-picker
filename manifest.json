@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "ddebowczyk.agent-picker",
   "name": "Agent picker",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": "ddebowczyk",
   "license": "MIT",
   "description": "Pick a coding agent for each launch from a user-configurable data file.",
