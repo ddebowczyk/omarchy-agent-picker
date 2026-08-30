@@ -215,7 +215,7 @@ Item {
             spacing: Style.space(4)
 
             Text {
-              text: "Choose coding agent"
+              text: "Choose agent"
               color: root.foreground
               font.family: root.fontFamily
               font.pixelSize: Style.font.heading

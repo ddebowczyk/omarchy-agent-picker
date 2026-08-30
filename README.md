@@ -57,7 +57,7 @@ The existing binding in `~/.config/hypr/bindings.lua` is:
 
 ```lua
 hl.unbind("SUPER + SHIFT + CTRL + A")
-o.bind("SUPER + SHIFT + CTRL + A", "Choose coding agent", "omarchy-agent-picker")
+o.bind("SUPER + SHIFT + CTRL + A", "Choose agent", "omarchy-agent-picker")
 ```
 
 If the binding is missing on another machine, add those two lines to the user
